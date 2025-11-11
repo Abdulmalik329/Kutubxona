@@ -1,42 +1,69 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, PartialType } from "@nestjs/swagger";
 import {
   IsEmail,
+  IsPhoneNumber,
+  IsString,
   IsEnum,
-  IsNotEmpty,
+  IsBoolean,
   IsOptional,
-  Length,
+  MinLength,
+  IsNotEmpty,
 } from "class-validator";
 
-export class CreateUserDto {
-  @ApiProperty()
-  @IsNotEmpty()
-  @Length(3, 50)
-  username: string;
+// user.dto.ts yoki user-roles.enum.ts
+export enum UserRole {
+  ADMIN = "admin",
+  EMPLOYEE = "employee", 
+  CUSTOMER = "customer",
+  AUTHOR = "author" // "author" emas, "author" bo'lishi kerak
+}
 
-  @ApiProperty()
+export class CreateUserDto {
+  @ApiProperty({ example: "John Doe", description: "User full name" })
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(2)
+  full_name: string;
+
+  @ApiProperty({ example: "john@example.com", description: "User email" })
   @IsEmail()
+  @IsNotEmpty()
   email: string;
 
-  @ApiProperty()
+  @ApiProperty({ example: "+1234567890", description: "User phone number" })
+  @IsPhoneNumber()
   @IsNotEmpty()
-  @Length(6, 100)
+  phone: string;
+
+  @ApiProperty({
+    example: "password123",
+    description: "User password",
+    minLength: 6,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(6)
   password: string;
 
-  @ApiProperty({ required: false })
-  @IsOptional()
-  full_name?: string;
+  @ApiProperty({ enum: UserRole, example: UserRole.CUSTOMER })
+  @IsEnum(UserRole)
+  @IsNotEmpty()
+  role: UserRole;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({
+    example: false,
+    description: "Is user verified",
+    required: false,
+  })
+  @IsBoolean()
   @IsOptional()
-  address?: string;
+  is_verified?: boolean;
+}
 
-  @ApiProperty({ enum: ["admin", "user"], required: false })
+export class UpdateUserDto extends PartialType(CreateUserDto) {
+  @ApiProperty({ example: "newpassword123", required: false })
+  @IsString()
+  @MinLength(6)
   @IsOptional()
-  @IsEnum(["admin", "user"])
-  role?: "admin" | "user";
-
-  @ApiProperty({ enum: ["active", "blocked"], required: false })
-  @IsOptional()
-  @IsEnum(["active", "blocked"])
-  status?: "active" | "blocked";
+  password?: string;
 }

@@ -1,57 +1,132 @@
 import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  CreateDateColumn,
-  UpdateDateColumn,
-} from "typeorm";
-import { ApiProperty } from "@nestjs/swagger";
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+} from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import * as bcrypt from "bcrypt";
+import { User } from "./entities/user.entity";
+import { CreateUserDto, UpdateUserDto } from "./dto/create-user.dto";
 
-@Entity("users")
+@Injectable()
 export class UsersService {
-  @ApiProperty()
-  @PrimaryGeneratedColumn()
-  id: number;
+  constructor(
+    @InjectRepository(User)
+    private userRepository: Repository<User>
+  ) {}
 
-  @ApiProperty()
-  @Column({ type: "varchar", length: 255, unique: true })
-  username: string;
+  async create(createDto: CreateUserDto): Promise<User> {
+    // Check if email already exists
+    const existingEmail = await this.userRepository.findOne({
+      where: { email: createDto.email },
+    });
+    if (existingEmail) {
+      throw new ConflictException("User with this email already exists");
+    }
 
-  @ApiProperty()
-  @Column({ type: "varchar", length: 255, unique: true })
-  email: string;
+    // Check if phone already exists
+    const existingPhone = await this.userRepository.findOne({
+      where: { phone: createDto.phone },
+    });
+    if (existingPhone) {
+      throw new ConflictException("User with this phone number already exists");
+    }
 
-  @Column({ type: "varchar", length: 255 })
-  password_hash: string;
+    // Hash password
+    const hashedPassword = await bcrypt.hash(createDto.password, 12);
 
-  @ApiProperty({ enum: ["admin", "user"], default: "user" })
-  @Column({ type: "enum", enum: ["admin", "user"], default: "user" })
-  role: "admin" | "user";
+    // Create user
+    const user = this.userRepository.create({
+      ...createDto,
+      password_hash: hashedPassword,
+      is_verified: createDto.is_verified || false,
+    });
 
-  @ApiProperty({ required: false })
-  @Column({ type: "varchar", length: 255, nullable: true })
-  full_name?: string;
+    return this.userRepository.save(user);
+  }
 
-  @ApiProperty({ required: false })
-  @Column({ type: "text", nullable: true })
-  address?: string;
+  async findAll(): Promise<User[]> {
+    return this.userRepository.find({
+      relations: ["customer_orders", "processed_orders"],
+      order: { created_at: "DESC" },
+    });
+  }
 
-  @ApiProperty({ enum: ["active", "blocked"], default: "active" })
-  @Column({ type: "enum", enum: ["active", "blocked"], default: "active" })
-  status: "active" | "blocked";
+  async findOne(id: number): Promise<User> {
+    const user = await this.userRepository.findOne({
+      where: { id },
+      relations: ["customer_orders", "processed_orders"],
+    });
 
-  @Column({ type: "varchar", length: 255, nullable: true })
-  refresh_token_hash?: string;
+    if (!user) {
+      throw new NotFoundException(`User with ID ${id} not found`);
+    }
 
-  @Column({ type: "boolean", default: false })
-  is_email_confirmed: boolean;
+    return user;
+  }
 
-  @Column({ type: "varchar", length: 100, nullable: true })
-  email_otp?: string;
+  async findByEmail(email: string): Promise<User> {
+    const user = await this.userRepository.findOne({ where: { email } });
 
-  @CreateDateColumn({ type: "datetime" })
-  created_at: Date;
+    if (!user) {
+      throw new NotFoundException(`User with email ${email} not found`);
+    }
 
-  @UpdateDateColumn({ type: "datetime" })
-  updated_at: Date;
+    return user;
+  }
+
+  async update(id: number, updateDto: UpdateUserDto): Promise<User> {
+    const user = await this.findOne(id);
+
+    // Check email uniqueness if updating email
+    if (updateDto.email && updateDto.email !== user.email) {
+      const existingEmail = await this.userRepository.findOne({
+        where: { email: updateDto.email },
+      });
+      if (existingEmail) {
+        throw new ConflictException("User with this email already exists");
+      }
+    }
+
+    // Check phone uniqueness if updating phone
+    if (updateDto.phone && updateDto.phone !== user.phone) {
+      const existingPhone = await this.userRepository.findOne({
+        where: { phone: updateDto.phone },
+      });
+      if (existingPhone) {
+        throw new ConflictException(
+          "User with this phone number already exists"
+        );
+      }
+    }
+
+    // Hash password if updating password
+    if (updateDto.password) {
+      updateDto.password = await bcrypt.hash(updateDto.password, 12);
+    }
+
+    // Update user
+    const updatedUser = await this.userRepository.save({
+      ...user,
+      ...updateDto,
+      updated_at: new Date(),
+    });
+
+    return updatedUser;
+  }
+
+  async remove(id: number): Promise<void> {
+    const user = await this.findOne(id);
+    await this.userRepository.remove(user);
+  }
+
+  async verifyUser(id: number): Promise<User> {
+    const user = await this.findOne(id);
+    user.is_verified = true;
+    user.updated_at = new Date();
+
+    return this.userRepository.save(user);
+  }
 }

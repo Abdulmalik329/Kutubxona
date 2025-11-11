@@ -1,23 +1,26 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
 import { PassportModule } from "@nestjs/passport";
+import { TypeOrmModule } from "@nestjs/typeorm";
+
 import { AuthService } from "./auth.service";
 import { AuthController } from "./auth.controller";
-import { UsersModule } from "../users/users.module";
-import { JwtStrategy } from "./jwt.strategy";
-import { CookieStrategy } from "./cookie.strategy";
+import { User } from "../users/entities/user.entity";
+import { MailModule } from "../mail/mail.module";
+import { JwtStrategy } from "../common/strategies/jwt-auth.strategy";
 
 @Module({
   imports: [
-    UsersModule,
-    PassportModule.register({ defaultStrategy: "jwt" }),
+    TypeOrmModule.forFeature([User]),
+    PassportModule,
     JwtModule.register({
-      secret: process.env.JWT_SECRET,
-      signOptions: { expiresIn: process.env.JWT_EXPIRES || "1d" },
+      secret: process.env.JWT_SECRET || "secret-key",
+      signOptions: { expiresIn: "1d" },
     }),
+    MailModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, CookieStrategy],
+  providers: [AuthService, JwtStrategy],
   exports: [AuthService],
 })
 export class AuthModule {}

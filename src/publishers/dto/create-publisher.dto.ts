@@ -1,30 +1,37 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsNotEmpty, IsOptional, IsEmail, IsUrl } from "class-validator";
+import {
+  IsString,
+  IsNotEmpty,
+  IsEmail,
+  IsOptional,
+  MaxLength,
+} from "class-validator";
 
 export class CreatePublisherDto {
-  @ApiProperty()
+  @ApiProperty({ example: "Sharq Nashriyoti" })
+  @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   name: string;
 
-  @ApiProperty({ required: false })
-  @IsOptional()
-  address?: string;
-
-  @ApiProperty({ required: false })
-  @IsOptional()
-  phone?: string;
-
-  @ApiProperty({ required: false })
+  @ApiProperty({ example: "info@sharq.uz", required: false })
   @IsOptional()
   @IsEmail()
+  @MaxLength(100)
   email?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({
+    example: "Toshkent sh., Matbuotchilar ko'chasi",
+    required: false,
+  })
   @IsOptional()
-  @IsUrl()
-  website?: string;
+  @IsString()
+  @MaxLength(255)
+  address?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ example: "+998712345678", required: false })
   @IsOptional()
-  owner_id?: number;
+  @IsString()
+  @MaxLength(50)
+  phone?: string;
 }

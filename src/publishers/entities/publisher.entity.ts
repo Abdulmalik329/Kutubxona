@@ -3,40 +3,32 @@ import {
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
+  OneToMany,
 } from "typeorm";
-import { ApiProperty } from "@nestjs/swagger";
-
+import { Book } from "../../books/entities/book.entity";
 @Entity("publishers")
 export class Publisher {
-  @ApiProperty()
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ApiProperty()
-  @Column({ type: "varchar", length: 200 })
+  @Column({ length: 100 })
   name: string;
 
-  @ApiProperty({ required: false })
-  @Column({ type: "text", nullable: true })
-  address?: string;
+  @Column({ length: 255, nullable: true })
+  address: string;
 
-  @ApiProperty({ required: false })
-  @Column({ type: "varchar", length: 50, nullable: true })
-  phone?: string;
+  @Column({ length: 50, nullable: true })
+  phone: string;
 
-  @ApiProperty({ required: false })
-  @Column({ type: "varchar", length: 200, nullable: true })
-  email?: string;
+  @Column({ length: 100, nullable: true, unique: true })
+  email: string;
 
-  @ApiProperty({ required: false })
-  @Column({ type: "varchar", length: 200, nullable: true })
-  website?: string;
+  @Column({ length: 255, nullable: true })
+  website: string;
 
-  @ApiProperty({ required: false })
-  @Column({ type: "int", nullable: true })
-  owner_id?: number;
-
-  @ApiProperty()
-  @CreateDateColumn({ type: "datetime", nullable: true })
+  @CreateDateColumn()
   created_at: Date;
+
+  @OneToMany(() => Book, (book) => book.publisher)
+  books: Book[];
 }

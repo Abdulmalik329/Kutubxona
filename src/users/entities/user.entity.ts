@@ -4,54 +4,62 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  OneToMany,
 } from "typeorm";
-import { ApiProperty } from "@nestjs/swagger";
+import { Order } from "../../orders/entities/order.entity";
+import { BookAuthor } from "../../book_authors/entities/book_author.entity";
 
 @Entity("users")
 export class User {
-  @ApiProperty()
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ApiProperty()
-  @Column({ type: "varchar", length: 255, unique: true })
-  username: string;
+  @Column({ name: "full_name", length: 255 })
+  full_name: string;
 
-  @ApiProperty()
-  @Column({ type: "varchar", length: 255, unique: true })
+  @Column({ length: 255, unique: true })
   email: string;
 
-  @Column({ type: "varchar", length: 255 })
+  @Column({ length: 20, unique: true })
+  phone: string;
+
+  @Column({ name: "password_hash", length: 255 })
   password_hash: string;
 
-  @ApiProperty({ enum: ["admin", "user"], default: "user" })
-  @Column({ type: "enum", enum: ["admin", "user"], default: "user" })
-  role: "admin" | "user";
+  @Column({
+    type: "enum",
+    enum: ["admin", "employee", "customer", "author"],
+    default: "customer",
+  })
+  role: string;
 
-  @ApiProperty({ required: false })
-  @Column({ type: "varchar", length: 255, nullable: true })
-  full_name?: string;
+  @Column({ name: "is_verified", default: false })
+  is_verified: boolean;
 
-  @ApiProperty({ required: false })
-  @Column({ type: "text", nullable: true })
-  address?: string;
+  @Column({ name: "is_creator", default: false })
+  is_creator: boolean;
 
-  @ApiProperty({ enum: ["active", "blocked"], default: "active" })
-  @Column({ type: "enum", enum: ["active", "blocked"], default: "active" })
-  status: "active" | "blocked";
+  @Column({
+    name: "verification_token",
+    type: "varchar",
+    length: 255,
+    nullable: true,
+  })
+  verification_token: string | null;
 
-  @Column({ type: "varchar", length: 255, nullable: true })
-  refresh_token_hash?: string;
-
-  @Column({ type: "boolean", default: false })
-  is_email_confirmed: boolean;
-
-  @Column({ type: "varchar", length: 100, nullable: true })
-  email_otp?: string;
-
-  @CreateDateColumn({ type: "datetime" })
+  @CreateDateColumn({ name: "created_at" })
   created_at: Date;
 
-  @UpdateDateColumn({ type: "datetime" })
+  @UpdateDateColumn({ name: "updated_at" })
   updated_at: Date;
+
+  // Relations
+  @OneToMany(() => Order, (order) => order.customer)
+  customer_orders: Order[];
+
+  @OneToMany(() => Order, (order) => order.employee)
+  processed_orders: Order[];
+
+  @OneToMany(() => BookAuthor, (bookAuthor) => bookAuthor.author)
+  authoredBooks: BookAuthor[];
 }

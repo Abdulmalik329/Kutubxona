@@ -3,30 +3,29 @@ import {
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
-  UpdateDateColumn,
+  OneToMany,
 } from "typeorm";
-import { ApiProperty } from "@nestjs/swagger";
+import { BookAuthor } from "../../book_authors/entities/book_author.entity";
+
 
 @Entity("authors")
 export class Author {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ApiProperty()
-  @Column({ type: "varchar", length: 255 })
+  @Column({ length: 100 })
   first_name: string;
 
-  @ApiProperty()
-  @Column({ type: "varchar", length: 255 })
+  @Column({ length: 100, nullable: true })
   last_name: string;
 
-  @ApiProperty({ required: false })
   @Column({ type: "text", nullable: true })
-  bio?: string;
+  bio: string;
 
   @CreateDateColumn()
   created_at: Date;
 
-  @UpdateDateColumn()
-  updated_at: Date;
+  @OneToMany(() => BookAuthor, (ba) => ba.author)
+  book_authors: BookAuthor[];
+
 }

@@ -7,30 +7,40 @@ import { UpdateAuthorDto } from "./dto/update-author.dto";
 
 @Injectable()
 export class AuthorsService {
-  constructor(@InjectRepository(Author) private repo: Repository<Author>) {}
+  constructor(
+    @InjectRepository(Author)
+    private authorRepository: Repository<Author>
+  ) {}
 
-  create(dto: CreateAuthorDto) {
-    return this.repo.save(this.repo.create(dto));
+  create(createDto: CreateAuthorDto): Promise<Author> {
+    const author = this.authorRepository.create(createDto);
+    return this.authorRepository.save(author);
   }
 
-  findAll() {
-    return this.repo.find();
+  findAll(): Promise<Author[]> {
+    return this.authorRepository.find();
   }
 
-  async findOne(id: number) {
-    const item = await this.repo.findOneBy({ id });
-    if (!item) throw new NotFoundException("Author not found");
-    return item;
+  async findOne(id: number): Promise<Author> {
+    const author = await this.authorRepository.findOneBy({ id });
+    if (!author) {
+      throw new NotFoundException(`Author with ID ${id} not found.`);
+    }
+    return author;
   }
 
-  async update(id: number, dto: UpdateAuthorDto) {
-    const item = await this.findOne(id);
-    Object.assign(item, dto);
-    return this.repo.save(item);
+  // TO'LIQ UPDATE
+  async update(id: number, updateDto: UpdateAuthorDto): Promise<Author> {
+    await this.findOne(id); // 404 uchun tekshirish
+    await this.authorRepository.update(id, updateDto);
+    return this.findOne(id);
   }
 
-  async remove(id: number) {
-    const item = await this.findOne(id);
-    return this.repo.remove(item);
+  // TO'LIQ REMOVE
+  async remove(id: number): Promise<void> {
+    const result = await this.authorRepository.delete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException(`Author with ID ${id} not found.`);
+    }
   }
 }

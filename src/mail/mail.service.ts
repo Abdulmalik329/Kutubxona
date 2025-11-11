@@ -3,14 +3,14 @@ import * as nodemailer from "nodemailer";
 
 @Injectable()
 export class MailService {
-  private transporter;
   private readonly logger = new Logger(MailService.name);
+  private transporter;
 
   constructor() {
     this.transporter = nodemailer.createTransport({
       host: process.env.MAIL_HOST || "smtp.gmail.com",
-      port: parseInt(process.env.MAIL_PORT || "587"),
-      secure: false,
+      port: parseInt(process.env.MAIL_PORT!) || 465,
+      secure: true, // true for 465, false for other ports
       auth: {
         user: process.env.MAIL_USER,
         pass: process.env.MAIL_PASS,
@@ -18,24 +18,26 @@ export class MailService {
     });
   }
 
-  async sendOtp(to: string, otp: string) {
-    const info = await this.transporter.sendMail({
-      from: process.env.MAIL_FROM || process.env.MAIL_USER,
-      to,
-      subject: "Your verification code",
-      text: `Your OTP code: ${otp}`,
-      html: `<p>Your OTP code: <strong>${otp}</strong></p>`,
-    });
-    this.logger.log(`Sent OTP to ${to}: ${info.messageId}`);
-    return info;
-  }
+// mail.service.ts
+async sendVerificationEmail(to: string, token: string): Promise<void> {
+  // ✅ Backend URL (3000 port)
+  const verificationLink = `http://localhost:3000/api/auth/verify-email/${token}`;
 
-  async sendWelcome(to: string) {
-    return this.transporter.sendMail({
-      from: process.env.MAIL_FROM || process.env.MAIL_USER,
-      to,
-      subject: "Welcome!",
-      text: "Welcome to our service",
-    });
-  }
-}
+  const mailOptions = {
+    from: `"Kutubxona API" <${process.env.MAIL_USER}>`,
+    to: to,
+    subject: "Emailingizni tasdiqlang - Kutubxona API",
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2>Email tasdiqlash</h2>
+        <p>Quyidagi havolani bosing:</p>
+        <a href="${verificationLink}" style="background: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">
+          Tasdiqlash
+        </a>
+        <p>Yoki bu linkni oching: ${verificationLink}</p>
+      </div>
+    `,
+  };
+
+  await this.transporter.sendMail(mailOptions);
+}}
